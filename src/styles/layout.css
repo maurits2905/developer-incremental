@@ -333,6 +333,12 @@
   color: #06210d;
   font-size: var(--fs-0);
   font-weight: 500;
+  overflow: hidden;
+}
+@media (max-width: 900px) {
+  .statusbar .st.hide-narrow {
+    display: none;
+  }
 }
 :root[data-theme='light'] .statusbar {
   color: #ffffff;

@@ -287,8 +287,14 @@ export function mountApp(game: Game, boot: { warning?: string }): void {
     add(stItem('award', `Grade ${c.grade}`, false, () => ({ title: 'Engineering Grade', desc: 'Earned from shipping. Grants Skill Points.', rows: [{ k: 'Progress', v: `${Math.round(c.gradeProgress * 100)}%` }] })));
     if (sp > 0) add(stItem('sparkles', `${sp} SP`, true, () => ({ title: 'Skill Points available' }), () => ctx.open('skills')));
     add(h('div', { class: 'sb-spacer' }));
-    add(stItem('code', `${fmt(c.gross['loc'] ?? ZERO)} LoC/s`, false));
-    if ((c.rates['cc'] ?? ZERO).gt(0)) add(stItem('dollar', `${fmt(c.rates['cc'] ?? ZERO)} CC/s`, false));
+    const locRate = stItem('code', `${fmt(c.gross['loc'] ?? ZERO)} LoC/s`, false);
+    locRate.classList.add('hide-narrow');
+    add(locRate);
+    if ((c.rates['cc'] ?? ZERO).gt(0)) {
+      const ccRate = stItem('dollar', `${fmt(c.rates['cc'] ?? ZERO)} CC/s`, false);
+      ccRate.classList.add('hide-narrow');
+      add(ccRate);
+    }
     // debt indicator
     const debtCls = c.debtPenalty > 0.5 ? 'err' : c.debtPenalty > 0.15 ? 'warn' : '';
     if (debt.gt(0)) {
