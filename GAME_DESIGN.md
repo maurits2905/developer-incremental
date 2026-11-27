@@ -121,8 +121,11 @@ A themed nesting-doll spine; skills, milestones and benchmarks always carry over
     infra), *Serverless* (superb idle economy), *Event-Driven* (balanced, resilient).
   - Funds **Architecture perks** (Architectural Elegance, Platform Economics, Fault Tolerance).
 - **L3 — Technological Singularity** (currency SS): the deepest reset (also wipes ARC) for the
-  **Autonomous era**, where production scales with Singularity Shards and the game's late systems take
-  over. (Endgame scaffold; see ROADMAP for planned depth.)
+  **Autonomous era**. Production scales with Singularity Shards, and the **Singularity shop** (SS-funded,
+  persistent) completes the prestige structure: *Full Autonomy* permanently grants every autobuyer and
+  the release manager (so you never re-earn automation again), plus *Recursive Bootstrapping* (×3
+  production/level), *Omniscient Compiler* (research ×5, RP ×5) and *Singularity Engine* (throughput
+  ×5/level). A unique endgame paradigm shift is the next planned depth (see ROADMAP).
 
 ## 9. Eras (discovery ladder)
 

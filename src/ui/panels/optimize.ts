@@ -12,6 +12,7 @@ const CAT_LABEL: Record<string, string> = {
   optimization: 'Performance',
   career: 'Career Track (Reputation)',
   architecture: 'Architecture Perks',
+  singularity: 'Singularity',
 };
 
 function upgradeRow(ctx: UICtx, def: UpgradeDef): HTMLElement {
@@ -61,7 +62,7 @@ export const optimizePanel: PanelModule = {
     panel.appendChild(h('div', { class: 'section-title' }, 'Optimizations'));
     panel.appendChild(h('div', { class: 'section-sub' }, 'One-time and repeatable upgrades. Prestige-shop (Career / Architecture) optimizations persist across every reset.'));
 
-    const cats = ['editor', 'quality', 'pipeline', 'optimization', 'career', 'architecture'];
+    const cats = ['editor', 'quality', 'pipeline', 'optimization', 'career', 'architecture', 'singularity'];
     let anyShown = false;
     for (const cat of cats) {
       const defs = game.content.upgrades.filter((u) => u.category === cat && game.computed.unlocked.has(u.id));

@@ -71,7 +71,8 @@ function shopRow(ctx: UICtx, def: UpgradeDef): HTMLElement {
   const costs = upgradeCost(def, game.state, game.computed, game.q);
   const afford = !maxed && canAffordUpgrade(def, game.state, game.computed, game.q);
   const effect = typeof def.effectText === 'function' ? def.effectText(game.q) : def.effectText ?? '';
-  const row = h('div', { class: `buyrow ${afford ? 'affordable' : ''}`, style: `--rowaccent:var(--c-${def.category === 'architecture' ? 'magenta' : 'gold'})`, onclick: () => { if (afford) { game.buyUpgrade(def.id); ctx.refresh(); } } });
+  const accent = def.category === 'architecture' ? 'magenta' : def.category === 'singularity' ? 'iris' : 'gold';
+  const row = h('div', { class: `buyrow ${afford ? 'affordable' : ''}`, style: `--rowaccent:var(--c-${accent})`, onclick: () => { if (afford) { game.buyUpgrade(def.id); ctx.refresh(); } } });
   row.appendChild(h('div', { class: 'br-main' }, h('div', { class: 'br-title' }, def.name, def.repeatable ? h('span', { class: 'count' }, `${level}/${max}`) : level > 0 ? h('span', { class: 'chip', style: 'margin-left:6px' }, 'owned') : null), h('div', { class: 'br-desc' }, def.description), effect ? h('div', { class: 'br-effect' }, effect) : null));
   row.appendChild(maxed ? h('div', { class: 'br-right' }, h('span', { class: 'chip' }, 'MAX')) : h('div', { class: 'br-right' }, costEl(game, costs)));
   return row;
@@ -138,6 +139,13 @@ export const prestigePanel: PanelModule = {
       panel.appendChild(groupLabel('Architecture Perks', 'permanent'));
       const g = h('div', { style: 'display:grid;gap:8px' });
       for (const u of archUps) g.appendChild(shopRow(ctx, u));
+      panel.appendChild(g);
+    }
+    const singUps = game.content.upgrades.filter((u) => u.category === 'singularity' && game.computed.unlocked.has(u.id));
+    if (singUps.length) {
+      panel.appendChild(groupLabel('Singularity', 'the Autonomous era — permanent'));
+      const g = h('div', { style: 'display:grid;gap:8px' });
+      for (const u of singUps) g.appendChild(shopRow(ctx, u));
       panel.appendChild(g);
     }
     return panel;

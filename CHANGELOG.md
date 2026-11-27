@@ -15,7 +15,8 @@ First playable release.
 - **Save system**: versioned serialize/deserialize, checksummed export/import, backup rotation,
   corruption recovery with migration pipeline, analytic offline progression + welcome-back summary.
 - **Content**: 11 resources, 8-tier metaprogramming tower, 4 pipeline stages, 6 infrastructure tiers,
-  31 optimizations (incl. persistent prestige-shop upgrades), 16 R&D projects with a full automation
+  35 optimizations (incl. 13 persistent prestige-shop upgrades across Career / Architecture /
+  Singularity tracks), 16 R&D projects with a full automation
   ladder, 3 skill trees with keystones and mutually-exclusive builds, 3 prestige layers
   (Release / Migration / Singularity), 4 architecture paradigms, 6 automations, 33 achievements,
   6 work items, 5 benchmarks, 11 events, 6 eras, and prestige-currency global passives.

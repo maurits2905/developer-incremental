@@ -16,7 +16,8 @@ Status of Coreloop and where it can go next. See `CLAUDE.md` for how to extend s
 
 **Content**
 - 11 resources (incl. 3 prestige currencies); 8-tier metaprogramming tower; 4 pipeline processes;
-  6 infrastructure generators; ~22 run optimizations + 9 persistent prestige-shop upgrades;
+  6 infrastructure generators; ~22 run optimizations + 13 persistent prestige-shop upgrades
+  (Career / Architecture / Singularity);
   16 R&D projects (full automation ladder); 3 skill trees (~27 nodes, keystones, exclusives);
   3 prestige layers; 4 architecture paradigms; 6 automations; 33 achievements; 6 work items;
   5 benchmarks; 11 events; 6 eras; global prestige passives.
@@ -30,9 +31,11 @@ GitHub Actions CI, GitHub Pages deploy workflow.
 
 ## Known issues / limitations
 
-- **L3 (Singularity) is a scaffold**: the layer, currency, reset and a scaling passive exist, but the
-  Autonomous era lacks its own bespoke systems (the intended Universal-Paperclips-style paradigm
-  shift where the UI is gutted and AI builds AI). Highest-value next work.
+- **L3 (Singularity) lacks a unique mechanic**: the layer, currency, reset, scaling passive and a
+  full **Singularity shop** (Full Autonomy / Recursive Bootstrapping / Omniscient Compiler /
+  Singularity Engine) all exist and work, so it is a complete prestige layer. What it still lacks is a
+  *bespoke new system* unique to the Autonomous era — the intended Universal-Paperclips-style paradigm
+  shift where AI builds AI and the UI itself transforms. Highest-value next work.
 - **Debt is easy to neutralize under optimal play** (see `BALANCING.md`); tune so it stays a live
   decision deeper into the game.
 - **Late-game (post-L2) balance is under-validated** — the sim only exercises the release loop.
