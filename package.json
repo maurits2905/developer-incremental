@@ -1,0 +1,33 @@
+{
+  "name": "coreloop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Coreloop - an engineering throughput simulator disguised as a professional developer workspace.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "vitest --ui",
+    "coverage": "vitest run --coverage",
+    "e2e": "playwright test",
+    "sim": "tsx src/sim/run.ts"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.0.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "break_eternity.js": "^2.2.2"
+  }
+}
