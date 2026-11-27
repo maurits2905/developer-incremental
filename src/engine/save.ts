@@ -18,16 +18,21 @@ function decMapToStr(m: Record<string, Decimal>): Record<string, string> {
   for (const k in m) o[k] = m[k]!.toString();
   return o;
 }
+/** Parse a serialized Decimal, returning 0 for NaN / invalid input. */
+function safeDec(v: unknown): Decimal {
+  try {
+    const d = D((v as string | number) ?? 0);
+    if (Number.isNaN(d.mag) || Number.isNaN(d.sign) || Number.isNaN(d.layer)) return D(0);
+    return d;
+  } catch {
+    return D(0);
+  }
+}
+
 function strToDecMap(o: unknown): Record<string, Decimal> {
   const m: Record<string, Decimal> = {};
   if (o && typeof o === 'object') {
-    for (const k in o as Json) {
-      try {
-        m[k] = D((o as Record<string, string>)[k] ?? '0');
-      } catch {
-        m[k] = D(0);
-      }
-    }
+    for (const k in o as Json) m[k] = safeDec((o as Record<string, string>)[k]);
   }
   return m;
 }
@@ -105,7 +110,7 @@ export function deserialize(raw: Json): GameState {
     producers: Object.fromEntries(
       Object.entries(obj(data.producers)).map(([k, v]) => {
         const vv = obj(v);
-        return [k, { amount: D((vv.amount as string) ?? '0'), purchased: num(vv.purchased, 0) }];
+        return [k, { amount: safeDec(vv.amount), purchased: num(vv.purchased, 0) }];
       }),
     ),
     processes: (obj(data.processes) as GameState['processes']) ?? {},

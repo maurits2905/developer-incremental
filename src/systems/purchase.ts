@@ -5,7 +5,7 @@ import type { Content } from '@/content/registry';
 import type { Computed } from './computed';
 import { evalNum } from './compute';
 
-export type BuyAmount = 1 | 10 | 100 | 'max';
+export type BuyAmount = number | 'max';
 
 // ---------- producer tower ----------
 
