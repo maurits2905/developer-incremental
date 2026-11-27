@@ -252,10 +252,14 @@ export function recompute(state: GameState, content: Content): Computed {
   c.gross = gross;
 
   // --- 8b. Technical debt + XP accrual (log-paced so they don't explode) ---
+  // Debt accrues only from shipping (writing+deploying fast), so it is 0 before
+  // the pipeline is running. XP comes from both coding and shipping activity.
   const ccRate = rates['cc'] ?? ZERO;
-  const shipLog = ccRate.gt(0) ? ccRate.add(1).log10() : ZERO; // orders of magnitude of income
-  c.debtAccrual = mods.mult('res.debt.gain').mul(shipLog.mul(0.5).add(0.6)).mul(1 + 0.25 * c.era);
-  c.xpRate = mods.mult('res.xp.gain').mul(shipLog.mul(1.5).add(0.5));
+  const locRate = gross['loc'] ?? ZERO;
+  const shipLog = ccRate.gt(0) ? ccRate.add(1).log10() : ZERO;
+  const codeLog = locRate.gt(0) ? locRate.add(1).log10() : ZERO;
+  c.debtAccrual = mods.mult('res.debt.gain').mul(shipLog.mul(0.5 + 0.2 * c.era));
+  c.xpRate = mods.mult('res.xp.gain').mul(shipLog.mul(1.3).add(codeLog.mul(0.3)));
 
   // --- 9. Unlock set for UI gating ---
   const unlocked = c.unlocked;

@@ -399,4 +399,7 @@ export class Game {
   res(id: string): Decimal {
     return getRes(this.state, id);
   }
+  lifetimeGt0(id: string): boolean {
+    return (this.state.lifetime[id] ?? ZERO).gt(0);
+  }
 }

@@ -36,6 +36,13 @@ export function producerBulkCost(
   return geometricSum(base, def.costRatio, k);
 }
 
+export function producerMaxCount(def: ProducerDef, state: GameState, computed: Computed, q: GameQuery): number {
+  const purchased = state.producers[def.id]?.purchased ?? 0;
+  const budget = getRes(state, def.costRes);
+  const base = evalNum(def.costBase, q).mul(producerCostMult(def.id, computed));
+  return maxAffordableGeometric(budget, base, def.costRatio, purchased);
+}
+
 export function buyProducer(
   state: GameState,
   content: Content,
@@ -93,6 +100,13 @@ export function generatorBulkCost(
   const n = state.generators[def.id] ?? 0;
   const base = evalNum(def.costBase, q).mul(generatorCostMult(def.id, computed)).mul(D(def.costRatio).pow(n));
   return geometricSum(base, def.costRatio, k);
+}
+
+export function generatorMaxCount(def: GeneratorDef, state: GameState, computed: Computed, q: GameQuery): number {
+  const n = state.generators[def.id] ?? 0;
+  const budget = getRes(state, def.costRes);
+  const base = evalNum(def.costBase, q).mul(generatorCostMult(def.id, computed));
+  return maxAffordableGeometric(budget, base, def.costRatio, n);
 }
 
 export function buyGenerator(
