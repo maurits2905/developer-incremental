@@ -171,6 +171,7 @@ export class Game {
     this.recomputeNow();
     if (report.gains.length > 0 || report.simulatedMs > 60_000) {
       this.pendingOffline = report;
+      if (report.gains.length > 0) incStat(this.state, 'offlineReturns', 1);
     }
   }
 
@@ -254,7 +255,14 @@ export class Game {
     const def = this.content.processById.get(id);
     const io = this.computed.processIO[id];
     if (!def || !io) return false;
-    const batch = def.manualBatch ? evalNum(def.manualBatch, this.q) : io.cap;
+    let batch: Decimal;
+    if (io.tapSource) {
+      // a manual "ship" burst: a few seconds' worth of the tap
+      const burstSeconds = def.manualBatch ? evalNum(def.manualBatch, this.q) : D(3);
+      batch = io.cap.mul(this.computed.gross[io.tapSource] ?? ZERO).mul(burstSeconds);
+    } else {
+      batch = def.manualBatch ? evalNum(def.manualBatch, this.q) : io.cap;
+    }
     const quality = def.scaleByQuality ? this.computed.quality : D(1);
     const units = runProcess(this.state, id, io, quality, batch);
     this.after(units.gt(0));
@@ -287,6 +295,19 @@ export class Game {
       this.notify();
     }
     return gain;
+  }
+
+  /** Choose an architecture paradigm after a migration (one-time until next migrate). */
+  chooseArchitecture(flag: string): void {
+    const archFlags = ['arch.monolith', 'arch.microservices', 'arch.serverless', 'arch.eventdriven'];
+    if (!archFlags.includes(flag)) return;
+    if ((this.state.prestige['migrate']?.count ?? 0) < 1) return;
+    if (archFlags.some((f) => this.state.flags[f])) return; // already chosen
+    this.state.flags[flag] = true;
+    this.after(true);
+  }
+  hasArchitecture(): boolean {
+    return ['arch.monolith', 'arch.microservices', 'arch.serverless', 'arch.eventdriven'].some((f) => this.state.flags[f]);
   }
 
   resolveEvent(choiceId: string): void {

@@ -43,6 +43,8 @@ export interface GameQuery {
   rate(id: string): Decimal;
   /** Era index the player has reached (gated narrative/content tiers). */
   era(): number;
+  /** Engineering Grade (derived career level). */
+  grade(): number;
 }
 
 export type NumberProvider = DecimalSource | ((q: GameQuery) => DecimalSource);
@@ -157,6 +159,13 @@ export interface ProcessDef {
   id: string;
   name: string;
   description: string;
+  /**
+   * If set, this is a non-consuming "tap": output scales with the production
+   * rate of this resource (e.g. Deploy earns CC proportional to LoC output),
+   * rather than draining an input stock. Converters leave this undefined and
+   * use `inputs`.
+   */
+  tapSource?: string;
   inputs: { res: string; per: NumberProvider }[];
   outputs: { res: string; per: NumberProvider }[];
   /** Outputs produced per second at full capacity (before modifiers). */
@@ -197,6 +206,8 @@ export interface UpgradeDef {
   secret?: boolean;
   /** Repeatable upgrades show a buy-bulk control. */
   repeatable?: boolean;
+  /** Prestige-shop upgrades: never wiped by resets. */
+  persistent?: boolean;
   order?: number;
 }
 
@@ -258,6 +269,10 @@ export interface ResetSpec {
   research?: boolean;
   /** Also clear completed challenges' effects / active challenge. */
   challenge?: boolean;
+  /** Meta/prestige currencies to reset to zero (e.g. a migration wipes Reputation). */
+  meta?: string[];
+  /** Capability flags to clear (e.g. a migration clears the chosen architecture). */
+  flags?: string[];
   /** Keep these resource ids even under 'all'. */
   keepResources?: string[];
 }

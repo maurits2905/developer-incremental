@@ -167,8 +167,12 @@ export function recompute(state: GameState, content: Content): Computed {
       if (steps > 0) per = per.mul(D(p.milestoneMult).pow(steps));
     }
     if (p.tier === 1) {
-      // Bottom tier produces outputRes: apply global tower mult, global prod, debt.
-      per = per.mul(mods.mult('producer.out')).mul(c.globalMult).mul(debtFactor);
+      // Bottom tier produces outputRes: apply global tower mult, global prod, debt, resource gain.
+      per = per
+        .mul(mods.mult('producer.out'))
+        .mul(c.globalMult)
+        .mul(debtFactor)
+        .mul(mods.mult(`res.${p.outputRes}.gain`));
     }
     c.producerOut[p.id] = per;
     c.producerFlow[p.id] = amount.mul(per);
@@ -181,20 +185,31 @@ export function recompute(state: GameState, content: Content): Computed {
     const out = evalNum(g.baseOutput, q)
       .mul(n)
       .mul(mods.mult(`gen.${g.id}.out`))
-      .mul(c.globalMult);
+      .mul(c.globalMult)
+      .mul(mods.mult(`res.${g.outputRes}.gain`));
     c.flat[g.outputRes] = (c.flat[g.outputRes] ?? ZERO).add(out);
   }
 
   // --- 7. Process throughput + resolved I/O ---
   for (const pr of content.processes) {
     const channel = pr.throughputChannel ?? `proc.${pr.id}.tput`;
-    const cap = evalNum(pr.baseThroughput, q).mul(mods.mult(channel)).mul(c.globalMult).mul(debtFactor);
+    // Taps scale with their source's production rate (which already carries
+    // global/debt), so they only take the throughput multiplier. Converters
+    // get the full global production factor.
+    const cap = pr.tapSource
+      ? evalNum(pr.baseThroughput, q).mul(mods.mult(channel))
+      : evalNum(pr.baseThroughput, q).mul(mods.mult(channel)).mul(c.globalMult).mul(debtFactor);
     c.processCap[pr.id] = cap;
     c.processIO[pr.id] = {
       cap,
+      ...(pr.tapSource ? { tapSource: pr.tapSource } : {}),
       inputs: pr.inputs.map((io) => ({ res: io.res, per: evalNum(io.per, q) })),
-      outputs: pr.outputs.map((io) => ({ res: io.res, per: evalNum(io.per, q) })),
-      byproducts: (pr.byproducts ?? []).map((io) => ({ res: io.res, per: evalNum(io.per, q) })),
+      // bake per-resource gain into outputs & byproducts so the tick loop stays generic
+      outputs: pr.outputs.map((io) => ({ res: io.res, per: evalNum(io.per, q).mul(mods.mult(`res.${io.res}.gain`)) })),
+      byproducts: (pr.byproducts ?? []).map((io) => ({
+        res: io.res,
+        per: evalNum(io.per, q).mul(mods.mult(`res.${io.res}.gain`)),
+      })),
     };
   }
 
@@ -216,14 +231,14 @@ export function recompute(state: GameState, content: Content): Computed {
     add(rates, id, c.flat[id] ?? ZERO);
     add(gross, id, c.flat[id] ?? ZERO);
   }
-  // processes (only when automated or always for display preview)
+  // processes (only when automated; taps scale with their source's gross rate)
   for (const pr of content.processes) {
     const io = c.processIO[pr.id];
     if (!io) continue;
     const auto = state.processes[pr.id]?.auto ?? false;
     if (!auto) continue;
     const alloc = state.processes[pr.id]?.allocation ?? 1;
-    const run = io.cap.mul(alloc);
+    const run = io.tapSource ? io.cap.mul(alloc).mul(gross[io.tapSource] ?? ZERO) : io.cap.mul(alloc);
     for (const inp of io.inputs) add(rates, inp.res, run.mul(inp.per).neg());
     const qmul = pr.scaleByQuality ? c.quality : ONE;
     for (const out of io.outputs) {
@@ -235,6 +250,12 @@ export function recompute(state: GameState, content: Content): Computed {
   }
   c.rates = rates;
   c.gross = gross;
+
+  // --- 8b. Technical debt + XP accrual (log-paced so they don't explode) ---
+  const ccRate = rates['cc'] ?? ZERO;
+  const shipLog = ccRate.gt(0) ? ccRate.add(1).log10() : ZERO; // orders of magnitude of income
+  c.debtAccrual = mods.mult('res.debt.gain').mul(shipLog.mul(0.5).add(0.6)).mul(1 + 0.25 * c.era);
+  c.xpRate = mods.mult('res.xp.gain').mul(shipLog.mul(1.5).add(0.5));
 
   // --- 9. Unlock set for UI gating ---
   const unlocked = c.unlocked;

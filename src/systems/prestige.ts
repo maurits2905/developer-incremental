@@ -29,13 +29,23 @@ export function applyReset(state: GameState, content: Content, spec: ResetSpec):
   }
   if (spec.upgrades) {
     const ids = spec.upgrades === 'all' ? content.upgrades.map((u) => u.id) : spec.upgrades;
-    for (const id of ids) delete state.upgrades[id];
+    for (const id of ids) {
+      // never wipe persistent prestige-shop upgrades
+      if (content.upgradeById.get(id)?.persistent) continue;
+      delete state.upgrades[id];
+    }
   }
   if (spec.research) {
     state.research = { completed: {}, active: null, queue: [] };
   }
   if (spec.challenge) {
     state.challenge.active = null;
+  }
+  if (spec.meta) {
+    for (const id of spec.meta) state.meta_currencies[id] = ZERO;
+  }
+  if (spec.flags) {
+    for (const id of spec.flags) delete state.flags[id];
   }
   // Automation toggles and process config persist as a QoL convenience.
   state.events.temp = [];

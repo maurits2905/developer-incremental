@@ -22,6 +22,8 @@ export interface Computed {
     string,
     {
       cap: Decimal;
+      /** When set, output scales with gross[tapSource] (non-consuming). */
+      tapSource?: string;
       inputs: { res: string; per: Decimal }[];
       outputs: { res: string; per: Decimal }[];
       byproducts: { res: string; per: Decimal }[];
@@ -33,6 +35,10 @@ export interface Computed {
   caps: Record<string, Decimal | null>;
   /** Code-quality multiplier applied to shipping rewards. */
   quality: Decimal;
+  /** Technical-debt accrued per second (before refactor paydown). */
+  debtAccrual: Decimal;
+  /** Engineering XP earned per second (log-paced). */
+  xpRate: Decimal;
   /** Tech-debt throughput penalty, fraction in [0,1) removed from output. */
   debtPenalty: number;
   /** Chance per incident roll, derived from debt/quality. */
@@ -62,6 +68,8 @@ export function createEmptyComputed(): Computed {
     flat: {},
     caps: {},
     quality: ONE,
+    debtAccrual: ZERO,
+    xpRate: ZERO,
     debtPenalty: 0,
     incidentRisk: 0,
     grade: 0,

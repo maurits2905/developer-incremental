@@ -44,6 +44,7 @@ export function makeQuery(state: GameState, getComputed: () => Computed): GameQu
     runTimeMs: () => state.meta.playtimeMs - state.meta.runStartedPlaytimeMs,
     rate: (id) => getComputed().rates[id] ?? ZERO,
     era: () => getComputed().era,
+    grade: () => state.grade,
     producerAmount: (id) => state.producers[id]?.amount ?? ZERO,
   };
 }

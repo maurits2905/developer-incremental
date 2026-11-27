@@ -48,8 +48,16 @@ export function tick(state: GameState, content: Content, computed: Computed, dt:
     if (!io || io.cap.lte(0)) continue;
     const alloc = Math.max(0, Math.min(1, pst.allocation));
     if (alloc <= 0) continue;
-    runProcess(state, pr.id, io, pr.scaleByQuality ? computed.quality : D(1), io.cap.mul(alloc).mul(dt));
+    // taps scale with the live production rate of their source; converters are absolute
+    const units = io.tapSource
+      ? io.cap.mul(alloc).mul(computed.gross[io.tapSource] ?? ZERO).mul(dt)
+      : io.cap.mul(alloc).mul(dt);
+    runProcess(state, pr.id, io, pr.scaleByQuality ? computed.quality : D(1), units);
   }
+
+  // --- 3b. Technical debt + XP accrual ---
+  if (computed.debtAccrual.gt(0)) addRes(state, 'debt', computed.debtAccrual.mul(dt));
+  if (computed.xpRate.gt(0)) addRes(state, 'xp', computed.xpRate.mul(dt));
 
   // --- 4. Clamp resources to caps ---
   for (const id in computed.caps) {
