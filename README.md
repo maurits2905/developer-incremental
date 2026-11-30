@@ -13,6 +13,25 @@ dev utility at a glance, not a game.
 
 > This is a game. "Lines of Code", "Compute Credits", "Technical Debt" etc. are game resources.
 
+## Screenshots
+
+![Coreloop workspace — the metaprogramming tower and CI/CD pipeline](docs/screenshots/workspace.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/skills.png" alt="Skill-tree graph with keystones and exclusive builds" /><br/><sub><b>Architecture Configuration</b> — three skill trees with keystones and mutually-exclusive builds.</sub></td>
+    <td width="50%"><img src="docs/screenshots/prestige.png" alt="Prestige panel with release layers and permanent shop" /><br/><sub><b>Prestige</b> — three nesting layers, architecture paradigms and a permanent shop.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/research.png" alt="R&D tree with timed research and the automation ladder" /><br/><sub><b>R&D Pipeline</b> — timed research that unlocks the automation ladder.</sub></td>
+    <td width="50%"><img src="docs/screenshots/automation.png" alt="Automation panel with autobuyers and agents" /><br/><sub><b>Automation</b> — from CI/CD toggles to autonomous agents.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/workspace-light.png" alt="Workspace in the light theme" /><br/><sub><b>Light theme</b> — four themes ship (dark, light, midnight, high-contrast).</sub></td>
+    <td width="50%"><img src="docs/screenshots/telemetry-light.png" alt="Telemetry panel with charts and a modifier inspector" /><br/><sub><b>Telemetry</b> — live charts, lifetime stats and a production inspector.</sub></td>
+  </tr>
+</table>
+
 ## Highlights
 
 - **Metaprogramming tower** — an Antimatter-Dimensions-style coupled producer chain (Snippet →
