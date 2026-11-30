@@ -28,6 +28,11 @@ First playable release.
   Playwright e2e smoke + save-persistence tests, GitHub Actions CI, GitHub Pages deploy workflow.
 - Documentation: README, CLAUDE, GAME_DESIGN, BALANCING, RESEARCH, ROADMAP.
 
+### Fixed
+- Panel flicker: the active panel re-renders live, which restarted a CSS `fadeIn`
+  on `.panel` every frame. Removed the animation and made the panel swap atomic
+  (`replaceChildren`), so the workspace no longer blinks.
+
 ### Balancing
 - Economy coupled so Compute Credits and Commits scale with Lines-of-Code production (taps).
 - Logarithmic prestige gains and log-paced Technical Debt / XP to prevent runaway loops.

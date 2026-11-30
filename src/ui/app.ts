@@ -204,13 +204,16 @@ export function mountApp(game: Game, boot: { warning?: string }): void {
       if (active && editorMain.contains(active) && /INPUT|SELECT|TEXTAREA/.test(active.tagName)) return;
     }
     const scroll = panelScroll.scrollTop;
-    clear(panelScroll);
+    // Build the new content detached, then swap atomically (no intermediate
+    // empty frame) to avoid any flicker during the live re-render.
+    let next: HTMLElement;
     try {
-      panelScroll.appendChild(p.render(ctx));
+      next = p.render(ctx);
     } catch (err) {
-      panelScroll.appendChild(h('div', { class: 'panel' }, h('div', { class: 'empty' }, 'Panel error: ' + (err as Error).message)));
+      next = h('div', { class: 'panel' }, h('div', { class: 'empty' }, 'Panel error: ' + (err as Error).message));
       console.error(err);
     }
+    panelScroll.replaceChildren(next);
     panelScroll.scrollTop = scroll;
   }
 

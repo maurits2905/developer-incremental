@@ -375,7 +375,6 @@
   max-width: 1180px;
   margin: 0 auto;
   width: 100%;
-  animation: fadeIn 160ms ease;
 }
 .panel-wide {
   max-width: 100%;
