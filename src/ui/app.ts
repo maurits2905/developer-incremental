@@ -114,14 +114,15 @@ export function mountApp(game: Game, boot: { warning?: string }): void {
 
   // ---- activity bar ----
   function renderActivityBar(): void {
-    clear(activityBar);
-    const visible = PANELS.filter((p) => !p.meta.unlock || p.meta.unlock(game));
-    const groups: Record<string, PanelModule[]> = { build: [], optimize: [], advance: [], meta: [] };
-    for (const p of visible) groups[p.meta.group]!.push(p);
-    const order: (keyof typeof groups)[] = ['build', 'optimize', 'advance', 'meta'];
-    order.forEach((g, gi) => {
-      if (gi === order.length - 1) activityBar.appendChild(h('div', { class: 'sp' }));
-      for (const p of groups[g]!) activityBar.appendChild(actBtn(p));
+    patch(activityBar, (root) => {
+      const visible = PANELS.filter((p) => !p.meta.unlock || p.meta.unlock(game));
+      const groups: Record<string, PanelModule[]> = { build: [], optimize: [], advance: [], meta: [] };
+      for (const p of visible) groups[p.meta.group]!.push(p);
+      const order: (keyof typeof groups)[] = ['build', 'optimize', 'advance', 'meta'];
+      order.forEach((g, gi) => {
+        if (gi === order.length - 1) root.appendChild(h('div', { class: 'sp' }));
+        for (const p of groups[g]!) root.appendChild(actBtn(p));
+      });
     });
   }
   function actBtn(p: PanelModule): HTMLElement {
