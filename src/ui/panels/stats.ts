@@ -21,9 +21,10 @@ function pushSample(ctx: UICtx): void {
 function drawChart(canvas: HTMLCanvasElement): void {
   const g = canvas.getContext('2d');
   if (!g) return;
-  const w = (canvas.width = canvas.clientWidth * 2);
-  const hgt = (canvas.height = 320);
-  g.scale(1, 1);
+  // Fixed backing-store size (CSS scales it to 100%); drawn synchronously so it
+  // is ready before insertion and never flickers under DOM morphing.
+  const w = canvas.width;
+  const hgt = canvas.height;
   g.clearRect(0, 0, w, hgt);
   const style = getComputedStyle(document.documentElement);
   const grid = style.getPropertyValue('--chart-grid').trim() || 'rgba(255,255,255,0.06)';
@@ -79,11 +80,13 @@ export const statsPanel: PanelModule = {
     panel.appendChild(groupLabel('Throughput (log scale)', 'LoC/s · CC/s'));
     const canvas = document.createElement('canvas');
     canvas.className = 'chart';
+    canvas.width = 2000;
+    canvas.height = 320;
     canvas.style.width = '100%';
     canvas.style.height = '160px';
+    drawChart(canvas);
     const chartCard = h('div', { class: 'card', style: 'padding:10px' }, canvas, h('div', { style: 'display:flex;gap:16px;margin-top:6px;font-size:var(--fs-0);color:var(--text-2)' }, h('span', null, h('span', { style: 'color:var(--accent)' }, '■ '), 'LoC/s'), h('span', null, h('span', { style: 'color:var(--c-green)' }, '■ '), 'CC/s')));
     panel.appendChild(chartCard);
-    requestAnimationFrame(() => drawChart(canvas));
 
     // modifier inspector
     panel.appendChild(groupLabel('Production Inspector'));

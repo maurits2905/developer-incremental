@@ -14,14 +14,21 @@ export interface TipContent {
 }
 type TipProvider = () => TipContent | HTMLElement | string | null;
 
-const providers = new WeakMap<Element, TipProvider>();
 let elMain: HTMLElement | null = null;
 let current: Element | null = null;
 let holding = false;
 
-/** Register a tooltip provider on an element. */
+function getProvider(el: Element | null): TipProvider | undefined {
+  return el ? ((el as unknown as Record<string, unknown>)['__tipProvider'] as TipProvider | undefined) : undefined;
+}
+
+/**
+ * Register a tooltip provider on an element. Stored as a property (not a
+ * WeakMap) so DOM morphing can transfer the latest provider onto a preserved
+ * element, keeping tooltips live across re-renders.
+ */
 export function tip(el: HTMLElement, provider: TipProvider): HTMLElement {
-  providers.set(el, provider);
+  (el as unknown as Record<string, unknown>)['__tipProvider'] = provider;
   el.classList.add('has-tip');
   return el;
 }
@@ -50,7 +57,7 @@ function render(content: TipContent | HTMLElement | string): HTMLElement {
 }
 
 function show(el: Element, x: number, y: number): void {
-  const provider = providers.get(el);
+  const provider = getProvider(el);
   if (!provider) return hide();
   const content = provider();
   if (!content) return hide();
@@ -83,7 +90,7 @@ function hide(): void {
 export function initTooltips(): void {
   document.addEventListener('mousemove', (e) => {
     const target = (e.target as Element | null)?.closest('.has-tip');
-    if (target && providers.has(target)) {
+    if (target && getProvider(target)) {
       if (target !== current) show(target, e.clientX, e.clientY);
       else if (elMain) {
         // reposition on move

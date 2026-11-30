@@ -29,9 +29,15 @@ First playable release.
 - Documentation: README, CLAUDE, GAME_DESIGN, BALANCING, RESEARCH, ROADMAP.
 
 ### Fixed
-- Panel flicker: the active panel re-renders live, which restarted a CSS `fadeIn`
-  on `.panel` every frame. Removed the animation and made the panel swap atomic
-  (`replaceChildren`), so the workspace no longer blinks.
+- **Live re-render flicker & dropped clicks.** The UI rebuilt the whole active
+  panel (and sidebar/status/terminal) ~8×/sec, destroying and recreating every
+  button each frame. This flickered on hover and dropped clicks whose
+  mousedown/mouseup spanned a rebuild. Replaced the rebuild with in-place DOM
+  **morphing** (`ui/morph.ts`): elements keep their identity, so there is no
+  flicker, hover/focus persist, and clicks always register. Event handlers are
+  now set as element properties and tooltip providers stored on the element so
+  the latest ones transfer onto preserved nodes; charts draw synchronously.
+  Covered by a new e2e regression test.
 
 ### Balancing
 - Economy coupled so Compute Credits and Commits scale with Lines-of-Code production (taps).

@@ -1,6 +1,7 @@
 import { h, clear } from './dom';
 import { icon } from './icons';
-import { tip, isTooltipHeld } from './tooltip';
+import { tip } from './tooltip';
+import { morphElement, patch } from './morph';
 import { toast } from './toasts';
 import { fmt, fmtRate, fmtDuration, setNotation, getNotation, type Notation } from '@/engine/format';
 import { ZERO } from '@/engine/decimal';
@@ -194,18 +195,12 @@ export function mountApp(game: Game, boot: { warning?: string }): void {
   }
 
   // ---- active panel ----
+  let lastRenderedPanel = '';
   function renderActivePanel(force = false): void {
     const p = PANEL_BY_ID.get(activeId);
     if (!p) return;
-    if (!force) {
-      if (p.meta.staticRender) return;
-      if (isTooltipHeld()) return;
-      const active = document.activeElement as HTMLElement | null;
-      if (active && editorMain.contains(active) && /INPUT|SELECT|TEXTAREA/.test(active.tagName)) return;
-    }
+    if (!force && p.meta.staticRender) return;
     const scroll = panelScroll.scrollTop;
-    // Build the new content detached, then swap atomically (no intermediate
-    // empty frame) to avoid any flicker during the live re-render.
     let next: HTMLElement;
     try {
       next = p.render(ctx);
@@ -213,32 +208,40 @@ export function mountApp(game: Game, boot: { warning?: string }): void {
       next = h('div', { class: 'panel' }, h('div', { class: 'empty' }, 'Panel error: ' + (err as Error).message));
       console.error(err);
     }
-    panelScroll.replaceChildren(next);
+    const cur = panelScroll.firstElementChild;
+    // Same panel => morph in place (keeps element identity: no flicker, clicks
+    // and focus survive). Panel switch => full swap.
+    if (cur && lastRenderedPanel === activeId && cur.nodeName === next.nodeName) {
+      morphElement(cur, next);
+    } else {
+      panelScroll.replaceChildren(next);
+    }
+    lastRenderedPanel = activeId;
     panelScroll.scrollTop = scroll;
   }
 
   // ---- sidebar registry ----
   function renderSidebar(): void {
-    clear(sidebarBody);
-    const reg = h('div', { class: 'registry' });
-    const unlocked = game.content.resources.filter(
-      (r) => game.computed.unlocked.has(r.id) && (r.kind === 'primary' || game.res(r.id).gt(0) || game.lifetimeGt0(r.id)),
-    );
-    const groups: { label: string; kinds: string[] }[] = [
-      { label: 'Primary', kinds: ['primary'] },
-      { label: 'Currencies', kinds: ['currency'] },
-      { label: 'Quality', kinds: ['quality', 'debt'] },
-      { label: 'Prestige', kinds: ['meta'] },
-    ];
-    for (const g of groups) {
-      const rows = unlocked.filter((r) => g.kinds.includes(r.kind));
-      if (rows.length === 0) continue;
-      reg.appendChild(h('div', { class: 'reg-group' }, g.label));
-      for (const r of rows) reg.appendChild(regRow(r.id));
-    }
-    sidebarBody.appendChild(reg);
-    // mini production chart
-    sidebarBody.appendChild(sidebarChart());
+    patch(sidebarBody, (root) => {
+      const reg = h('div', { class: 'registry' });
+      const unlocked = game.content.resources.filter(
+        (r) => game.computed.unlocked.has(r.id) && (r.kind === 'primary' || game.res(r.id).gt(0) || game.lifetimeGt0(r.id)),
+      );
+      const groups: { label: string; kinds: string[] }[] = [
+        { label: 'Primary', kinds: ['primary'] },
+        { label: 'Currencies', kinds: ['currency'] },
+        { label: 'Quality', kinds: ['quality', 'debt'] },
+        { label: 'Prestige', kinds: ['meta'] },
+      ];
+      for (const g of groups) {
+        const rows = unlocked.filter((r) => g.kinds.includes(r.kind));
+        if (rows.length === 0) continue;
+        reg.appendChild(h('div', { class: 'reg-group' }, g.label));
+        for (const r of rows) reg.appendChild(regRow(r.id));
+      }
+      root.appendChild(reg);
+      root.appendChild(sidebarChart());
+    });
   }
   function regRow(id: string): HTMLElement {
     const def = game.content.resourceById.get(id)!;
@@ -280,12 +283,12 @@ export function mountApp(game: Game, boot: { warning?: string }): void {
 
   // ---- status bar ----
   function renderStatus(): void {
-    clear(statusBar);
+    patch(statusBar, (root) => {
     const c = game.computed;
     const era = game.content.eras.find((e) => e.index === c.era);
     const sp = c.skillPointsAvailable;
     const debt = game.res('debt');
-    const add = (el: HTMLElement) => statusBar.appendChild(el);
+    const add = (el: HTMLElement) => root.appendChild(el);
     add(stItem('layers', `${era?.name ?? 'Solo'} · era ${c.era}`, false, () => ({ title: 'Era', desc: era?.tagline ?? '' })));
     add(stItem('award', `Grade ${c.grade}`, false, () => ({ title: 'Engineering Grade', desc: 'Earned from shipping. Grants Skill Points.', rows: [{ k: 'Progress', v: `${Math.round(c.gradeProgress * 100)}%` }] })));
     if (sp > 0) add(stItem('sparkles', `${sp} SP`, true, () => ({ title: 'Skill Points available' }), () => ctx.open('skills')));
@@ -311,6 +314,7 @@ export function mountApp(game: Game, boot: { warning?: string }): void {
     }
     add(stItem('activity', getNotation(), true, () => ({ title: 'Number notation', desc: 'Click to cycle' }), cycleNotation));
     add(saveIndicator());
+    });
   }
   function stItem(ic: string, text: string, btn: boolean, tp?: () => { title: string; desc?: string; rows?: { k: string; v: string }[] }, onclick?: () => void): HTMLElement {
     const el = h('div', { class: `st mono ${btn ? 'btn' : ''}`, ...(onclick ? { onclick } : {}) }, icon(ic, 13), text);
@@ -334,20 +338,21 @@ export function mountApp(game: Game, boot: { warning?: string }): void {
 
   // ---- bottom panel ----
   function renderBottom(): void {
-    clear(bottomBody);
-    if (bottomTab === 'terminal') {
-      const logs = game.state.log.slice(-120).reverse();
-      if (logs.length === 0) bottomBody.appendChild(h('div', { style: 'color:var(--text-3)' }, '$ coreloop --watch   (system log)'));
-      for (const l of logs) {
-        bottomBody.appendChild(
-          h('div', { class: `logline ${l.level}` }, h('span', { class: 'lt' }, new Date(l.t).toLocaleTimeString()), h('span', { class: 'lc' }, `[${l.channel}]`), h('span', { class: 'lm' }, l.msg)),
-        );
+    patch(bottomBody, (root) => {
+      if (bottomTab === 'terminal') {
+        const logs = game.state.log.slice(-120).reverse();
+        if (logs.length === 0) root.appendChild(h('div', { style: 'color:var(--text-3)' }, '$ coreloop --watch   (system log)'));
+        for (const l of logs) {
+          root.appendChild(
+            h('div', { class: `logline ${l.level}` }, h('span', { class: 'lt' }, new Date(l.t).toLocaleTimeString()), h('span', { class: 'lc' }, `[${l.channel}]`), h('span', { class: 'lm' }, l.msg)),
+          );
+        }
+      } else {
+        const ev = game.state.events.active ? game.content.eventById.get(game.state.events.active.id) : null;
+        if (!ev) root.appendChild(h('div', { style: 'color:var(--text-3)' }, 'No problems detected. Nominal.'));
+        else root.appendChild(h('div', { class: 'logline error' }, h('span', { class: 'lc' }, '[incident]'), h('span', { class: 'lm' }, `${ev.title} — ${ev.body}`)));
       }
-    } else {
-      const ev = game.state.events.active ? game.content.eventById.get(game.state.events.active.id) : null;
-      if (!ev) bottomBody.appendChild(h('div', { style: 'color:var(--text-3)' }, 'No problems detected. Nominal.'));
-      else bottomBody.appendChild(h('div', { class: 'logline error' }, h('span', { class: 'lc' }, '[incident]'), h('span', { class: 'lm' }, `${ev.title} — ${ev.body}`)));
-    }
+    });
   }
   function updateBottomBadge(): void {
     const hasProblem = !!game.state.events.active && game.content.eventById.get(game.state.events.active.id)?.kind === 'incident';

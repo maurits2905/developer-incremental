@@ -133,9 +133,15 @@ require two mutually-exclusive nodes — flag grantability, contiguous tiers). R
 
 - `noUncheckedIndexedAccess` is on: index access is `T | undefined` — guard or `?? default`.
 - `verbatimModuleSyntax` is on: use `import type` for types.
-- UI re-renders the active panel on a timer; it skips rebuild while a tooltip is held or an input in
-  the panel is focused (so dragging sliders / typing works). Panels with persistent inputs set
-  `staticRender: true`.
+- UI updates the active panel (and sidebar/status/terminal) on a timer by **morphing** the existing
+  DOM in place (`ui/morph.ts`), not rebuilding it. This keeps element identity so there is no
+  flicker and clicks never drop mid-interaction. Consequences for authoring panels: event handlers
+  are set as element properties and tooltip providers are stored on the element, so morph transfers
+  the latest ones onto preserved nodes — **write handlers/tips to read current state at call time
+  is not required** (the freshly-built handler is transferred each frame), but prefer delegating buy
+  actions to self-checking `game.*` methods anyway. Canvases are replaced wholesale (draw them
+  synchronously). Panels with persistent inputs still set `staticRender: true` (skips timer updates);
+  morph also avoids clobbering a focused input's value.
 - Meta/prestige currencies live in `state.meta_currencies`, NOT `state.resources` — read them
   accordingly (the sidebar and prestige UI handle this).
 - Don't run `playwright install` locally in this environment; Playwright config resolves the

@@ -24,7 +24,9 @@ export function h<K extends keyof HTMLElementTagNameMap>(
         if (typeof v === 'string') el.setAttribute('style', v);
         else Object.assign(el.style, v);
       } else if (k.startsWith('on') && typeof v === 'function') {
-        el.addEventListener(k.slice(2).toLowerCase(), v as EventListener);
+        // assign as a property (one handler per event) so DOM morphing can
+        // transfer the latest handler onto a preserved element
+        (el as unknown as Record<string, unknown>)[k.toLowerCase()] = v;
       } else if (k === 'disabled' || k === 'checked' || k === 'selected') {
         if (v) el.setAttribute(k, '');
         (el as unknown as Record<string, unknown>)[k] = v;

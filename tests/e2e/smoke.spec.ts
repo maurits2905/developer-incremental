@@ -44,6 +44,37 @@ test.describe('coreloop smoke', () => {
     expect(errors, `console errors:\n${errors.join('\n')}`).toHaveLength(0);
   });
 
+  test('live re-render preserves element identity and never drops clicks', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.shell')).toBeVisible();
+    // fund the workspace so the Snippet row is affordable
+    await page.evaluate(() => {
+      const g = (window as unknown as { coreloop: { res(id: string): { constructor: new (v: string) => unknown }; state: Record<string, unknown>; markDirty(): void; recomputeNow(): void } }).coreloop;
+      const D = g.res('loc').constructor as new (v: string) => unknown;
+      (g.state as { resources: Record<string, unknown>; lifetime: Record<string, unknown> }).resources['loc'] = new D('1e9');
+      (g.state as { resources: Record<string, unknown>; lifetime: Record<string, unknown> }).lifetime['loc'] = new D('1e9');
+      g.markDirty();
+      g.recomputeNow();
+    });
+    await page.waitForTimeout(300);
+    // tag the Snippet row, wait across many render cycles, assert the SAME node remains
+    await page.evaluate(() => {
+      const row = [...document.querySelectorAll('.buyrow')].find((x) => x.textContent?.includes('Snippet'));
+      if (row) (row as unknown as Record<string, unknown>).__idTest = 'kept';
+    });
+    await page.waitForTimeout(1200);
+    const kept = await page.evaluate(() => {
+      const row = [...document.querySelectorAll('.buyrow')].find((x) => x.textContent?.includes('Snippet'));
+      return (row as unknown as Record<string, unknown> | undefined)?.__idTest === 'kept';
+    });
+    expect(kept, 'the buy row must keep its DOM identity across re-renders (morph, not rebuild)').toBe(true);
+    // rapid clicks must all register
+    const before = await page.evaluate(() => (window as unknown as { coreloop: { state: { producers: Record<string, { purchased: number }> } } }).coreloop.state.producers['snippet']?.purchased ?? 0);
+    for (let i = 0; i < 8; i++) await page.locator('.buyrow', { hasText: 'Snippet' }).first().click();
+    const after = await page.evaluate(() => (window as unknown as { coreloop: { state: { producers: Record<string, { purchased: number }> } } }).coreloop.state.producers['snippet']?.purchased ?? 0);
+    expect(after - before).toBe(8);
+  });
+
   test('save persists across reload', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.shell')).toBeVisible();
